@@ -15,9 +15,9 @@ var chartData = {
 		skins : ['CircleSkin', 'DiamondSkin', 'TriangleSkin', 'RectangleSkin', 'CircleSkin', 'DiamondSkin', 'TriangleSkin', 'RectangleSkin', 'CircleSkin', 'DiamondSkin', 'TriangleSkin', 'RectangleSkin', 'CircleSkin', 'DiamondSkin', 'TriangleSkin', 'RectangleSkin', 'CircleSkin', 'DiamondSkin', 'TriangleSkin', 'RectangleSkin'],
 };
 
-chartData.ids = ['cy0114', 'cy0209', 'cy0209'];
-chartData.dataTypes = ['Viral Load', 'Viral Load', 'CD4 Counts'];
-chartData.weeksPost = ['WPI', 'WPI','WPI'];
+chartData.ids = ['cy0114', 'cy0209'];
+chartData.dataTypes = ['Viral Load', 'Viral Load'];
+chartData.weeksPost = ['WPI', 'WPI'];
 
 var completeList = [];
 //var chart1Colors = new Ext.ColorPalette().colors;
@@ -287,9 +287,6 @@ function refreshChart(){
 		case ('Viral Load') : 
 			addVLAnimal(i);
 			break;
-		case ('CD4 Counts') :
-			addCD4Animal(i);
-			break;
 		default :
 			createChart(chartData.ids, chart1Colors);
 		}
@@ -327,41 +324,6 @@ function refreshChart(){
 		});
 				
 	}
-	
-	function addCD4Animal(i){
-		
-		LABKEY.Query.selectRows({
-			filterArray: [LABKEY.Filter.create('Id', chartData.ids[i], LABKEY.Filter.Types.EQUAL),
-			              LABKEY.Filter.create('SurfaceMarker', 'CD3+CD4+', LABKEY.Filter.Types.EQUAL)],
-			schemaName: 'oconnor',
-	       	queryName: 'FlowResults',
-			containerPath: '/WNPRC/WNPRC_Laboratories/oconnor/',
-			columns: 'PercentLymphocytes,WPI,WPV,SampleDate,Id',
-			sort: 	'Id, SampleDate',	
-			success: function(data){
-					
-				for (var t = 0; t < data.rows.length; t++){
-					if (theData[t] == undefined)
-						theData[t] = new Object;
-					
-					theData[t][(chartData.ids[i] + chartData.weeksPost[i] + chartData.dataTypes[i])] = data.rows[t][chartData.weeksPost[i] || 'WPI'];
-					theData[t][(chartData.ids[i] + chartData.dataTypes[i])] = data.rows[t].PercentLymphocytes;	
-				}
-							
-				//continue loop
-				i++;
-				if(i < chartData.ids.length){
-					chooseTypeFunction(i);			
-				} else {
-					createChart();
-				}
-			}
-			
-		});
-				
-	}
-	
-	
 	
 	function createChart(){
 		
@@ -406,17 +368,11 @@ function refreshChart(){
 		var theSeries = [];
 		for(var i = 0; i<chartData.ids.length; i++){
 			
-			var type;
-			if(chartData.dataTypes[i] == 'CD4 Counts')
-				type = 'secondary';
-			else
-				type = 'primary';
-				
 			theSeries[i] = { 
 					xField: (chartData.ids[i] + chartData.weeksPost[i] + chartData.dataTypes[i]), 
 					yField: (chartData.ids[i] + chartData.dataTypes[i]),
 
-					axis: type,
+					axis: 'primary',
 					
 				    displayName: chartData.ids[i] + '-' + chartData.dataTypes[i],
 				    style: {
@@ -447,11 +403,6 @@ function refreshChart(){
 	            titleRotation:-90,  
 
 			},
-			secondaryYAxis: {
-                titleRotation:90, 
-				majorGridLines: {size: 1, color: 0xdddddd},
-
-			}
 		},
 		    height: 500,
 		    width: 1200,
@@ -470,20 +421,6 @@ function refreshChart(){
 		  			position: 'left',
 		  			minimum: 0,
 					maximum: 'auto',
-		  			}), 
-		  			
-		  			new Ext.chart.NumericAxis({
-		  			title: 'Percent Lymphocyte',
-		  			order: 'secondary',
-		  			position: 'right',
-		  			minimum: 'auto',
-		  			maximum: 'auto',
-		  			labelFormat: {
-		  				value: {
-		  		            decimalPlaces: "0",
-		  				}
-		  			}
-
 		  			})
 		    	    ]
 		});
