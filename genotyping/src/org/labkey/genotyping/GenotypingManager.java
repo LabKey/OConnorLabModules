@@ -250,35 +250,52 @@ public class GenotypingManager
     public void deleteRun(GenotypingRun run)
     {
         GenotypingSchema gs = GenotypingSchema.get();
-        deleteAnalyses(" WHERE Run = ? AND Run IN (SELECT RowId FROM " + gs.getRunsTable() + " WHERE Container = ?)", run.getRowId(), run.getContainer());
+        deleteAnalyses(SQLFragment.unsafe("Run = ?", run.getRowId()).AND().append(runInContainer(run.getContainer())));
 
         SqlExecutor executor = new SqlExecutor(gs.getSchema());
-        executor.execute("DELETE FROM " + gs.getReadsTable() + " WHERE Run = ?", run.getRowId());
-        executor.execute("DELETE FROM " + gs.getSequenceFilesTable() + " WHERE Run = ?", run.getRowId());
-        executor.execute("DELETE FROM " + gs.getRunsTable() + " WHERE RowId = ?", run.getRowId());
+        executor.execute(new SQLFragment().DELETE_FROM().append(gs.getReadsTable()).WHERE().unsafeAppend("Run = ?", run.getRowId()));
+        executor.execute(new SQLFragment().DELETE_FROM().append(gs.getSequenceFilesTable()).WHERE().unsafeAppend("Run = ?", run.getRowId()));
+        executor.execute(new SQLFragment().DELETE_FROM().append(gs.getRunsTable()).WHERE().unsafeAppend("RowId = ?", run.getRowId()));
     }
 
 
     public void deleteAnalysis(GenotypingAnalysis analysis)
     {
-        GenotypingSchema gs = GenotypingSchema.get();
-        deleteAnalyses(" WHERE RowId = ? AND Run IN (SELECT RowId FROM " + gs.getRunsTable() + " WHERE Container = ?)", analysis.getRowId(), analysis.getContainer());
+        deleteAnalyses(SQLFragment.unsafe("RowId = ?", analysis.getRowId()).AND().append(runInContainer(analysis.getContainer())));
     }
 
 
-    private void deleteAnalyses(CharSequence analysisFilter, Object... params)
+    private static SQLFragment runInContainer(Container c)
+    {
+        return new SQLFragment()
+                .unsafeAppend("Run").IN().LP()
+                .SELECT().unsafeAppend("RowId")
+                .FROM().append(GenotypingSchema.get().getRunsTable())
+                .WHERE().unsafeAppend("Container = ?", c).RP();
+    }
+
+
+    private void deleteAnalyses(SQLFragment analysisFilter)
     {
         GenotypingSchema gs = GenotypingSchema.get();
-        String analysisFrom = " FROM " + gs.getAnalysesTable() + analysisFilter;
-        String analysisWhere = " WHERE Analysis IN (SELECT RowId" + analysisFrom + ")";
-        String matchesWhere = " WHERE MatchId IN (SELECT RowId FROM " + gs.getMatchesTable() + analysisWhere + ")";
+        SQLFragment analysisIds = new SQLFragment()
+                .SELECT().unsafeAppend("RowId")
+                .FROM().append(gs.getAnalysesTable())
+                .WHERE().append(analysisFilter);
+        SQLFragment analysisIn = new SQLFragment()
+                .unsafeAppend("Analysis").IN().LP().append(analysisIds).RP();
+        SQLFragment matchIn = new SQLFragment()
+                .unsafeAppend("MatchId").IN().LP()
+                .SELECT().unsafeAppend("RowId")
+                .FROM().append(gs.getMatchesTable())
+                .WHERE().append(analysisIn).RP();
 
         SqlExecutor executor = new SqlExecutor(gs.getSchema());
-        executor.execute("DELETE FROM " + gs.getAllelesJunctionTable() + matchesWhere, params);
-        executor.execute("DELETE FROM " + gs.getReadsJunctionTable() + matchesWhere, params);
-        executor.execute("DELETE FROM " + gs.getMatchesTable() + analysisWhere, params);
-        executor.execute("DELETE FROM " + gs.getAnalysisSamplesTable() + analysisWhere, params);
-        executor.execute("DELETE " + analysisFrom, params);
+        executor.execute(new SQLFragment().DELETE_FROM().append(gs.getAllelesJunctionTable()).WHERE().append(matchIn));
+        executor.execute(new SQLFragment().DELETE_FROM().append(gs.getReadsJunctionTable()).WHERE().append(matchIn));
+        executor.execute(new SQLFragment().DELETE_FROM().append(gs.getMatchesTable()).WHERE().append(analysisIn));
+        executor.execute(new SQLFragment().DELETE_FROM().append(gs.getAnalysisSamplesTable()).WHERE().append(analysisIn));
+        executor.execute(new SQLFragment().DELETE_FROM().append(gs.getAnalysesTable()).WHERE().append(analysisFilter));
     }
 
 
