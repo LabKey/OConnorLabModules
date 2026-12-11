@@ -19,6 +19,7 @@ import org.jetbrains.annotations.Nullable;
 import org.junit.Assert;
 import org.junit.Test;
 import org.labkey.api.data.DbSchema;
+import org.labkey.api.data.SQLFragment;
 import org.labkey.api.data.SqlSelector;
 import org.labkey.api.data.TableInfo;
 import org.labkey.api.data.TempTableInfo;
@@ -105,7 +106,8 @@ public class ImportAnalysisJob extends PipelineJob
 
                 QueryContext ctx = new QueryContext(schema, matches, gs.getReadsTable(), _analysis.getRun());
                 JspTemplate<QueryContext> jspQuery = new JspTemplate<>("/org/labkey/genotyping/view/mhcQuery.jsp", ctx);
-                String sql = jspQuery.render();
+                SQLFragment sql = new SQLFragment();
+                sql.setSqlUnsafe(jspQuery.render());
 
                 setStatus("IMPORTING RESULTS");
 
